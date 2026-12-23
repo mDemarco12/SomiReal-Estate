@@ -1,0 +1,15 @@
+.DS_Store
+
+# Local PID files and exports containing personal data
+*.pid
+*.pid.*
+pid.*
+pii.*
+*.pii
+*.pii.*
+pid/
+pii/
+private/
+
+# Rental photos are loaded from the listing feed
+/assets/images/

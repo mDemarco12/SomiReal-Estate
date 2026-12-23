@@ -1,0 +1,75 @@
+<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#141922"><meta name="rental-api" content=""><title>Somi Real-Estate</title><link rel="icon" href="assets/logo.svg"><link rel="stylesheet" href="vendor/leaflet.css"><link rel="stylesheet" href="assets/css/style.css"><link rel="stylesheet" href="assets/css/somi.css"><script src="js/themes.js"></script></head>
+<body>
+<header>
+<button id="brand" aria-label="Somi Real-Estate home"><img src="assets/logo.svg" alt=""><span><small>Rental map</small>Somi Real-Estate</span></button>
+<div id="searchbox">
+<form id="search" autocomplete="off"><button title="Search" aria-label="Search" data-i="Search"></button><input type="search" id="q" aria-label="City, area, ZIP or apartment name" placeholder="City, area or apartment" value="South Miami, FL"><button type="button" id="clear" aria-label="Clear search" data-i="X"></button></form>
+<button data-pop="radius" id="radius"></button>
+</div>
+<nav aria-label="Rental filters"><button data-pop="price" id="price"></button><button data-pop="beds" id="beds"></button><button data-pop="type" id="type"></button><button data-pop="features" id="features"></button></nav>
+<button id="saved"><span data-i="Heart"></span><span>Saved</span></button>
+<button id="theme" data-pop="theme" title="Color theme" aria-label="Color theme"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M12 2A10 10 0 1 0 12 22C15 22 16 20 14 17Q13 14 17 14C25 15 23 2 12 2Z"/><g stroke="none" fill="currentColor"><circle cx="7" cy="10" r="1.5"/><circle cx="11" cy="6.5" r="1.5"/><circle cx="16" cy="8" r="1.5"/><circle cx="7" cy="15.5" r="1.5"/></g></svg></button></header>
+<main>
+<div id="map" aria-label="Interactive rental map"></div>
+<div id="mapwarn" hidden>Some map tiles are unavailable. <button id="retry">Retry</button></div>
+<aside id="rail" aria-label="Rental results">
+<div id="intro"><div class="row"><h1 id="heading"></h1><button data-pop="about" aria-label="Listing information" title="Listing information" data-i="Info"></button></div>
+<div class="row"><span id="count" aria-live="polite"></span><button data-pop="sort" id="sort"></button></div></div>
+<div id="updates"><button id="specials" aria-pressed="false"><span data-i="Ticket"></span>Specials</button><button id="stamp" data-pop="about">Check dates</button></div>
+<p id="listing-status" role="status" hidden></p>
+<div id="cards"></div>
+<section id="detail" hidden></section>
+</aside>
+<button id="collapse" aria-label="Hide listings" title="Hide listings" data-i="ChevronLeft"></button>
+<div id="area"><button id="redo" hidden>Search this area</button></div>
+<div id="right">
+<button data-pop="layers" id="layers" title="Map layers" aria-label="Map layers" data-i="Layers"></button>
+<button data-pop="character" id="character" aria-label="Change character" title="Change character"></button>
+<div class="spacer"></div>
+<button id="center" title="Recenter search" aria-label="Recenter search" data-i="LocateFixed"></button>
+<div class="zoom"><button id="plus" data-i="Plus" aria-label="Zoom in"></button><button id="minus" data-i="Minus" aria-label="Zoom out"></button></div>
+</div>
+<div id="modes"><button data-mode="explore" class="on"><span data-i="Gamepad2"></span>Explore</button><button data-mode="classic"><span data-i="Map"></span>Classic</button></div>
+<button id="mobile" class="primary"></button>
+<div id="attribution"><a target="_blank" rel="noopener" href="https://openfreemap.org/">OpenFreeMap</a> · <a target="_blank" rel="noopener" href="https://openmaptiles.org/">© OpenMapTiles</a> · <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a></div>
+</main>
+<section id="popup" hidden></section><div id="message" role="status" hidden></div>
+<dialog id="welcome" aria-labelledby="welcome-title">
+  <form>
+    <h1 id="welcome-title">Welcome to Somi Real-Estate</h1>
+    <label for="move-area">Where are you interested in moving?</label>
+    <input id="move-area" name="area" list="move-areas" placeholder="City, state or ZIP" maxlength="100" autocomplete="off" required autofocus>
+    <datalist id="move-areas"></datalist>
+    <div id="move-matches" hidden>
+      <label for="move-match">Which area did you mean?</label>
+      <select id="move-match" name="match"></select>
+    </div>
+    <p id="move-status" role="status" hidden></p>
+
+    <label for="move-type">What type of property are you looking for?</label>
+    <select id="move-type" name="type">
+      <option value="">Any property type</option>
+      <option value="House">House</option>
+      <option value="Apartment">Apartment</option>
+    </select>
+
+    <details id="house-sizes" hidden>
+      <summary>House size</summary>
+      <fieldset>
+        <legend>Bedrooms and bathrooms</legend>
+      </fieldset>
+    </details>
+
+    <div id="apartment-layouts" hidden>
+      <label for="apartment-layout">Apartment layout</label>
+      <select id="apartment-layout" name="apartmentLayout" disabled></select>
+    </div>
+
+    <div class="welcome-actions">
+      <button type="submit">Get started</button>
+      <button type="button" id="skip-welcome">Skip for now</button>
+    </div>
+  </form>
+</dialog>
+<script src="vendor/leaflet.js"></script><script src="vendor/deps.js"></script><script src="data/homes.js"></script><script src="js/art.js"></script><script src="js/characters.js"></script><script src="js/amenities.js"></script><script src="data/cartography.js"></script><script src="data/backup.js"></script><script src="js/rental-feed.js"></script><script src="js/area-rentals.js"></script><script src="js/onboarding.js"></script><script src="js/app.js"></script>
+</body></html>
