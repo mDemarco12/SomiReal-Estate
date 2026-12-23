@@ -1,11 +1,14 @@
 // The catalog remains usable while the shared daily feed loads.
 let offersOnly=false,feed=null,feedUnavailable=false
 const originalPlans=new Map(homes.map(h=>[h.id,{plans:h.plans,approx:h.approx}]))
-const dateET=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())
+const easternDate=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'})
+const dateET=()=>easternDate.format(new Date())
 function dateLabel(s,year=false){return new Date(s+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',...(year?{year:'numeric'}:{})})}
 function validSpecial(h){
  const s=h.special
- return s&&(!s.until||s.until>=dateET())&&(Date.parse(dateET())-Date.parse(s.seen))<=86400000
+ if(!s)return s
+ const today=dateET()
+ return (!s.until||s.until>=today)&&(Date.parse(today)-Date.parse(s.seen))<=86400000
 }
 function change(h){
  const [b,p]=h.now,old=h.previous?.[b]

@@ -1,6 +1,8 @@
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s))
 const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
-const money=n=>'$'+Number(n).toLocaleString('en-US',{minimumFractionDigits:Number.isInteger(+n)?0:2,maximumFractionDigits:2})
+const rentWhole=new Intl.NumberFormat('en-US',{maximumFractionDigits:2})
+const rentFraction=new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})
+const money=n=>'$'+(Number.isInteger(+n)?rentWhole:rentFraction).format(n)
 function icon(n,size=20){return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true">${icons[n].map(([t,attrs])=>'<'+t+' '+Object.entries(attrs).map(([k,v])=>k+'="'+v+'"').join(' ')+'/>').join('')}</svg>`}
 $$('[data-i]').forEach(el=>el.innerHTML=icon(el.dataset.i))
 const areas=[
@@ -44,8 +46,61 @@ function evaluate(h,keys=filter.features){
  ).sort((a,b)=>a[1]-b[1])
  return plans.length?{...h,dist,plans,now:plans[0]}:null
 }
+let refreshFrame=0
+const cardCache=new Map()
+let cardCenter
+const cardNote=document.createElement('p')
+cardNote.className='notes'
+cardNote.textContent='Select a rental for its source and last price date. Check fees, specials and availability with the leasing office.'
+
+function renderCards(){
+ const list=$('#cards')
+ if(cardCenter!==center){
+  cardCenter=center
+  cardCache.clear()
+ }
+ if(!results.length){
+  list.innerHTML=empty()
+  return
+ }
+ const changed=[]
+ for(const listing of results){
+  const html=card(listing)
+  if(cardCache.get(listing.id)?.html!==html){
+   cardCache.set(listing.id,{html})
+   changed.push(html)
+  }
+ }
+ if(changed.length){
+  const template=document.createElement('template')
+  template.innerHTML=changed.join('')
+  for(const node of template.content.children)cardCache.get(node.dataset.id).element=node
+ }
+ const cards=results.map(listing=>cardCache.get(listing.id).element)
+ const wanted=new Set(cards)
+ for(const node of [...list.children]){
+  if(node!==cardNote&&!wanted.has(node))node.remove()
+ }
+ let next=list.firstChild
+ for(const node of cards){
+  if(node!==next)list.insertBefore(node,next)
+  next=node.nextSibling
+ }
+ if(cardNote.parentNode!==list)list.append(cardNote)
+}
+
+function refreshAfterPaint(){
+ if(refreshFrame)return
+ refreshFrame=requestAnimationFrame(()=>{
+  refreshFrame=requestAnimationFrame(()=>refresh())
+ })
+}
 function refresh(scroll=true){
- hovering=null
+ if(refreshFrame){
+  cancelAnimationFrame(refreshFrame)
+  refreshFrame=0
+ }
+ highlightListing(null)
  results=rentalCatalog().map(h=>evaluate(h)).filter(Boolean)
  if(sort==='Price low to high')results.sort((a,b)=>a.now[1]-b.now[1])
  if(sort==='Price high to low')results.sort((a,b)=>b.now[1]-a.now[1])
@@ -56,9 +111,9 @@ function refresh(scroll=true){
  status.hidden=savedOnly||!areaStatus
  status.textContent=status.hidden?'':areaStatus
  $('#count').textContent=results.length+' rental'+(results.length!==1?'s':'')+(savedOnly||searchMatch?'':' within '+radius+' mi')
- $('#cards').innerHTML=results.length?results.map(h=>card(h)).join('')+'<p class="notes">Select a rental for its source and last price date. Check fees, specials and availability with the leasing office.</p>':empty()
+ renderCards()
  if(scroll)$('#cards').scrollTop=0
- buttons();plot()
+ buttons();schedulePlot()
 }
 function hasFilters(){
  return offersOnly||filter.features.length||filter.type||filter.layout||filter.min||filter.max||filter.beds.length
@@ -82,21 +137,24 @@ function copy(h){
 }
 function card(h){return `<article class="card" data-id="${h.id}" tabindex="0" role="button" aria-label="View ${esc(h.name)}">${photo(h)}<div class="copy">${copy(h)}</div></article>`}
 function showDetail(h,pan=true){
- closePop();hovering=null;detail=h.id;selected=h.id
+ closePop();highlightListing(null);detail=h.id;selected=h.id
  main.classList.remove('fold');main.classList.add('show','detail')
  const d=$('#detail');d.hidden=false;d.dataset.id=h.id
  const options=h.plans.filter(([b],i,a)=>a.findIndex(p=>p[0]===b)===i)
  d.innerHTML=photo(h,true)+'<div class="copy">'+copy(h)+`<p class="notes">${h.sourceType==='Townhouse'||h.sourceType==='Condo'?h.sourceType:h.type} · ${h.dist.toFixed(1)} mi from search center</p>${factsAbout(h)}<a href="${esc(h.url)}" class="primary" target="_blank" rel="noopener">${h.providerId?'View listing':'View on Apartments.com'} ${icon('ExternalLink',17)}</a><h3>Matching floor plans</h3>${options.map(([b,p,ba,sq])=>`<div class="plan"><span>${bedsLabel(b)}<small>${[ba?ba+' bath':'',sq?sq.toLocaleString()+' sq ft':''].filter(Boolean).join(' · ')}</small></span><strong>${money(p)}${h.plans.filter(t=>t[0]===b).length>1||h.approx&&h.hi>p?'+':''}/mo</strong></div>`).join('')}${featureDetails(h)}<p class="notes">Prices may include different fees or lease lengths. Contact the property to verify availability.</p></div>`
  d.scrollTop=0
  if(pan)go(h,Math.max(15,map.getZoom()))
- plot()
+ schedulePlot()
 }
-function back(){detail=null;selected=null;hovering=null;$('#detail').hidden=true;main.classList.remove('detail');plot()}
+function back(redraw=true){
+ detail=null;selected=null;highlightListing(null);$('#detail').hidden=true;main.classList.remove('detail')
+ if(redraw)schedulePlot()
+}
 function save(id){
  if(saved.has(id))saved.delete(id);else saved.add(id)
  try{localStorage.roamSaved=JSON.stringify([...saved]);if(id.startsWith('live-'))rememberRental(id)}catch{toast('Saved for this session only')}
  $$('[data-id="'+id+'"] .heart').forEach(el=>el.outerHTML=heart({id,name:results.find(x=>x.id===id).name}))
- if(savedOnly){if(detail===id)back();refresh(false)}else{buttons();plot()}
+ if(savedOnly){if(detail===id)back();refresh(false)}else{buttons();schedulePlot()}
 }
 $('#rail').addEventListener('click',e=>{
  let owner=e.target.closest('[data-id]'),action=e.target.closest('[data-action]')?.dataset.action
@@ -125,7 +183,47 @@ function buttons(){
  $('#saved').setAttribute('aria-label',savedOnly?'Exit saved homes':'Saved homes');$('#saved').classList.toggle('selected',savedOnly);$('#saved').lastElementChild.textContent='Saved'+(saved.size?' ('+saved.size+')':'')
  $('#mobile').innerHTML=main.classList.contains('show')?icon('Map')+'Map':icon('List')+'List ('+results.length+')'
 }
-let visible=new Map(), hovering=null
+let plotFrame=0,hovering=null,hoverFrame=0,hoverPin
+function schedulePlot(){
+ if(plotFrame)return
+ plotFrame=requestAnimationFrame(()=>{
+  plotFrame=0
+  plot()
+ })
+}
+
+function mark(pos,cls,html,title,level,layer=pins){
+ const marker=L.marker(pos,{icon:L.divIcon({html,className:cls,iconSize:[0,0]}),interactive:!!title,keyboard:!!title,title:title||'',zIndexOffset:level,autoPanOnFocus:false}).addTo(layer)
+ if(title)marker.getElement()?.setAttribute('aria-label',title)
+ return marker
+}
+
+function rentalPin(h,hot=false,layer=pins){
+ const illustration=mode==='explore'?skyline(h.id,h.type==='House'):''
+ const rent=money(Math.round(h.now[1]))
+ const heartIcon=saved.has(h.id)?icon('Heart'):''
+ const html=`<div class="pin ${hot?'hot':''}">${illustration}<div class="tag">${heartIcon}${rent}</div></div>`
+ if(layer===map)return mark(h,'marker hover-pin',html,null,1800,map)
+ const pin=mark(h,'marker',html,h.name+' · '+money(h.now[1]),hot?1800:700)
+ pin.on('click',()=>showDetail(h,false))
+ pin.on('mouseover',()=>$('.card[data-id="'+h.id+'"]')?.classList.add('hover'))
+ pin.on('mouseout',()=>$('.card[data-id="'+h.id+'"]')?.classList.remove('hover'))
+ return pin
+}
+
+function highlightListing(id){
+ if(hovering===id)return
+ hovering=id
+ if(hoverFrame)return
+ hoverFrame=requestAnimationFrame(()=>{
+  hoverFrame=0
+  hoverPin?.remove()
+  hoverPin=null
+  const listing=hovering&&results.find(h=>h.id===hovering)
+  if(listing&&!detail&&!mobile())hoverPin=rentalPin(listing,true,map)
+ })
+}
+
 let scoutMarker,scoutMotion,scoutDragging=false
 function animateScout(carried){
  const icon=scoutMarker.getElement()
@@ -173,7 +271,7 @@ function placeScout(compact){
   scoutMarker.on('dragend',()=>{
    scoutDragging=false
    animateScout(false)
-   searchAt(scoutMarker.getLatLng())
+   searchAt(scoutMarker.getLatLng(),{afterPaint:true})
   })
  }
  scoutMarker.setLatLng(center)
@@ -188,27 +286,23 @@ function placeScout(compact){
 }
 function plot(){
  if(!map._loaded)return
- pins.clearLayers();visible.clear()
+ const smallScreen=mobile(),railEdge=offset()*2
  const size=map.getSize(),z=map.getZoom(),game=mode==='explore',boxes=[]
  function xy(loc){return map.latLngToContainerPoint(loc)}
+ const points=new Map(results.map(h=>[h.id,xy(h)]))
  function reserve(p,w,h,force=false){
-  if(!force&&(p.x<offset()*2-18||p.y<0||p.x>size.x+18||p.y>size.y+30||boxes.some(a=>Math.abs(a.x-p.x)<(a.w+w)/2&&Math.abs(a.y-p.y)<(a.h+h)/2)))return false
+  if(!force&&(p.x<railEdge-18||p.y<0||p.x>size.x+18||p.y>size.y+30||boxes.some(a=>Math.abs(a.x-p.x)<(a.w+w)/2&&Math.abs(a.y-p.y)<(a.h+h)/2)))return false
   boxes.push({x:p.x,y:p.y,w,h});return true
  }
- function mark(pos,cls,html,title,level){
-  const marker=L.marker(pos,{icon:L.divIcon({html,className:cls,iconSize:[0,0]}),interactive:!!title,keyboard:!!title,title:title||'',zIndexOffset:level,autoPanOnFocus:false}).addTo(pins)
-  if(title){
-   const label=()=>marker.getElement()?.setAttribute('aria-label',title)
-   if(marker.getElement())label()
-   else marker.once('add',label)
-  }
-  return marker
- }
+ pins.clearLayers()
  if(showRadius&&!savedOnly)L.circle(center,{radius:radius*1609.344,color:palette.vars.amber,weight:2,dashArray:'8 7',fillOpacity:.045,interactive:false}).addTo(pins)
- let hero=xy(center)
- const nearby=results.some(h=>Math.abs(xy(h).x-hero.x)<90&&Math.abs(xy(h).y-hero.y)<100)
- const compact=nearby&&(z<13.4||results.length<5||results.every(h=>xy(h).distanceTo(hero)<145))
- const showScout=!savedOnly&&!searchMatch&&(!selected||xy(results.find(x=>x.id===selected)||center).distanceTo(hero)>90)
+ const hero=xy(center)
+ const nearby=results.some(h=>{
+  const p=points.get(h.id)
+  return Math.abs(p.x-hero.x)<90&&Math.abs(p.y-hero.y)<100
+ })
+ const compact=nearby&&(z<13.4||results.length<5||results.every(h=>points.get(h.id).distanceTo(hero)<145))
+ const showScout=!savedOnly&&!searchMatch&&(!selected||(points.get(selected)||hero).distanceTo(hero)>90)
  if(showScout){
   if(!compact)reserve(hero.subtract([0,18]),game?92:25,game?103:25,true)
   if(!game)mark(center,'scout','<div class="dot"></div>',null,550)
@@ -217,17 +311,14 @@ function plot(){
   if(showScout&&game)placeScout(compact)
   else scoutMarker?.remove()
  }
- const height=game?(mobile()?84:108):42
- const hidden=[];let ordered=results.slice().sort((a,b)=>Number(b.id===selected||b.id===hovering)-Number(a.id===selected||a.id===hovering)||Number(saved.has(b.id))-Number(saved.has(a.id)))
- for(let h of ordered){
-  const isSel=h.id===selected||h.id===hovering,p=xy(h).subtract([0,height/2-7])
-  if(!isSel&&(p.y<height/2-7||p.y>size.y-height/2||p.x<offset()*2+36||p.x>size.x-34||!reserve(p,(mobile()?83:112)+(saved.has(h.id)?14:0),height+12))){hidden.push(h);continue}
+ const height=game?(smallScreen?84:108):42
+ const hidden=[]
+ const ordered=results.slice().sort((a,b)=>Number(b.id===selected)-Number(a.id===selected)||Number(saved.has(b.id))-Number(saved.has(a.id)))
+ for(const h of ordered){
+  const isSel=h.id===selected,p=points.get(h.id).subtract([0,height/2-7])
+  if(!isSel&&(p.y<height/2-7||p.y>size.y-height/2||p.x<railEdge+36||p.x>size.x-34||!reserve(p,(smallScreen?83:112)+(saved.has(h.id)?14:0),height+12))){hidden.push(h);continue}
   if(isSel)reserve(p,99,height+14,true)
-  let m=mark(h,'marker',`<div class="pin ${isSel?'hot':''}">${game?skyline(h.id,h.type==='House'):''}<div class="tag">${saved.has(h.id)?icon('Heart'):''}${money(Math.round(h.now[1]))}</div></div>`,h.name+' · '+money(h.now[1]),isSel?1800:700)
-  m.on('click',()=>showDetail(h,false))
-  m.on('mouseover',()=>$('.card[data-id="'+h.id+'"]')?.classList.add('hover'))
-  m.on('mouseout',()=>$('.card[data-id="'+h.id+'"]')?.classList.remove('hover'))
-  visible.set(h.id,m)
+  rentalPin(h,isSel)
  }
  if(z>=12&&z<16){
   let pos=[25.7076,-80.29339],pt=xy(pos)
@@ -237,14 +328,14 @@ function plot(){
   }
  }
  if(z>=12.5&&z<16&&showPOI)for(let [name,lat,lng,i='Trees'] of landmarks){
-  const loc=[lat,lng]
-  if(xy(loc).x>size.x-35||xy(loc).x<offset()*2+34||!reserve(xy(loc),94,65))continue
+  const loc=[lat,lng],p=xy(loc)
+  if(p.x>size.x-35||p.x<railEdge+34||!reserve(p,94,65))continue
   const tint={Trees:'#20b762',ShoppingBag:'#f69334',TrainFront:'#378beb',GraduationCap:'#5383e9'}[i]
   mark(loc,'poi',`<div style="--poi:${tint};color:${i==='Trees'?'#298453':'#446c95'}">${icon(i)}<span>${name}</span></div>`,null,-300)
  }
  for(const h of hidden){
-  const point=xy(h)
-  if(point.x<offset()*2+9||point.y<9||point.y>size.y-9||point.x>size.x-9||!reserve(point,35,35))continue
+  const point=points.get(h.id)
+  if(point.x<railEdge+9||point.y<9||point.y>size.y-9||point.x>size.x-9||!reserve(point,35,35))continue
   const m=mark(h,'marker','<div class="minor" aria-label="'+esc(h.name)+'"></div>',h.name+' · '+money(h.now[1]),600)
   m.on('click',()=>showDetail(h,false))
   m.bindTooltip(esc(h.name)+' · '+money(h.now[1]),{direction:'top',offset:[0,-8]})
@@ -253,23 +344,23 @@ function plot(){
 $('#cards').onmouseover=e=>{
  const h=e.target.closest('.card')
  if(!h||detail||mobile()||h.dataset.id===hovering)return
- hovering=h.dataset.id;plot()
+ highlightListing(h.dataset.id)
 }
 $('#cards').onmouseout=e=>{
  const h=e.target.closest('.card')
- if(h&&!h.contains(e.relatedTarget)&&hovering){hovering=null;plot()}
+ if(h&&!h.contains(e.relatedTarget)&&hovering===h.dataset.id)highlightListing(null)
 }
-map.on('moveend',()=>{plot();$('#redo').hidden=map.distance(center,viewpoint())<Math.min(650,radius*250)||savedOnly})
+map.on('moveend',()=>{schedulePlot();$('#redo').hidden=map.distance(center,viewpoint())<Math.min(650,radius*250)||savedOnly})
 map.on('click',()=>{closePop();if(detail)back()})
 $('#redo').onclick=()=>searchAt(viewpoint())
 $('#center').onclick=()=>{back();if(savedOnly||searchMatch)fitSaved();else resetView()}
 $('#plus').onclick=()=>map.setZoomAround(map.latLngToContainerPoint(viewpoint()),map.getZoom()+1)
 $('#minus').onclick=()=>map.setZoomAround(map.latLngToContainerPoint(viewpoint()),map.getZoom()-1)
 $('#retry').onclick=()=>{$('#mapwarn').hidden=true;tiles.repaint(true)}
-$('#collapse').onclick=()=>{main.classList.toggle('fold');const text=main.classList.contains('fold')?'Show listings':'Hide listings';$('#collapse').setAttribute('aria-label',text);$('#collapse').title=text;plot()}
+$('#collapse').onclick=()=>{main.classList.toggle('fold');const text=main.classList.contains('fold')?'Show listings':'Hide listings';$('#collapse').setAttribute('aria-label',text);$('#collapse').title=text;schedulePlot()}
 $('#mobile').onclick=()=>{main.classList.toggle('show');buttons()}
 $$('[data-mode]').forEach(el=>el.onclick=()=>{
- mode=el.dataset.mode;$$('[data-mode]').forEach(e=>e.classList.toggle('on',e===el));tiles.repaint();plot()
+ mode=el.dataset.mode;$$('[data-mode]').forEach(e=>e.classList.toggle('on',e===el));tiles.repaint();schedulePlot()
 })
 function fitSaved(){
  if(results.length===1)go(results[0],15)
@@ -283,14 +374,14 @@ $('#saved').onclick=()=>{
 function resetFilters(){offersOnly=false;filter={min:0,max:0,beds:[],type:'',layout:'',features:[]}}
 function start(){resetFilters();radius=3;sort='Recommended';applyArea(areas[0])}
 $('#brand').onclick=start
-function applyArea(a,move=true,load=true){
- closePop();savedOnly=false;searchMatch=null;center=a;back();q.value=a.name;main.classList.remove('show','fold')
+function applyArea(a,move=true,load=true,{afterPaint=false}={}){
+ closePop();savedOnly=false;searchMatch=null;center=a;back(!afterPaint);q.value=a.name;main.classList.remove('show','fold')
  if(move)resetView()
- if(load)loadAreaRentals();else refresh()
+ if(load)loadAreaRentals({afterPaint});else refresh()
 }
-function searchAt(point){
+function searchAt(point,{afterPaint=false}={}){
  const {lat,lng}=point.wrap()
- applyArea({name:'Map area',lat,lng},false)
+ applyArea({name:'Map area',lat,lng},false,true,{afterPaint})
  $('#redo').hidden=true
 }
 function closePop(){
@@ -305,7 +396,7 @@ function openPop(which,el,html,width=310){
 }
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#popup,[data-pop],#search'))closePop()})
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#welcome').open){if(active)closePop();else if(detail)back();else{main.classList.remove('show');buttons()}}})
-window.addEventListener('resize',()=>{closePop();map.invalidateSize();buttons();plot()})
+window.addEventListener('resize',()=>{closePop();map.invalidateSize();buttons();schedulePlot()})
 const actions='<p class="error" role="alert"></p><div class="actions"><button type="button" id="reset">Reset</button><button type="submit" class="primary">Apply</button></div>'
 function choices(arr,check){return '<div class="choices">'+arr.map(([k,v])=>`<button type="button" class="choice ${check(k)?'picked':''}" data-v="${k}">${v}</button>`).join('')+'</div>'}
 function openMenu(k,el){
@@ -326,9 +417,9 @@ function openMenu(k,el){
  if(k==='layers')html='<h3>Map layers</h3>'+['Landmarks','Radius circle'].map((s,i)=>'<button class="opt '+((i?showRadius:showPOI)?'picked':'')+'">'+icon(i?'Radius':'Trees')+s+((i?showRadius:showPOI)?icon('Check'):'')+'</button>').join('')
  const form=['radius','price','beds','type'].includes(k)
  openPop(k,el,form?'<form>'+html+actions+'</form>':html,size)
- if(k==='theme')$$('#popup [data-palette]').forEach(b=>b.onclick=()=>{pickTheme(b.dataset.palette);closePop();tiles.repaint();plot()})
+ if(k==='theme')$$('#popup [data-palette]').forEach(b=>b.onclick=()=>{pickTheme(b.dataset.palette);closePop();tiles.repaint();schedulePlot()})
  if(k==='sort')$$('#popup .opt').forEach(b=>b.onclick=()=>{sort=b.textContent;closePop();back();refresh()})
- if(k==='layers')$$('#popup .opt').forEach((b,i)=>b.onclick=()=>{if(i)showRadius=!showRadius;else showPOI=!showPOI;plot();closePop();openMenu(k,el)})
+ if(k==='layers')$$('#popup .opt').forEach((b,i)=>b.onclick=()=>{if(i)showRadius=!showRadius;else showPOI=!showPOI;schedulePlot();closePop();openMenu(k,el)})
  if(!form)return
  $$('#popup .choice').forEach(b=>b.onclick=()=>{
   if(k!=='beds')$$('#popup .choice').forEach(c=>c.classList.remove('picked'))

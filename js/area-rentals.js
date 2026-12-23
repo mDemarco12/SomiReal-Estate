@@ -52,13 +52,14 @@ function rentalCatalog(){
  return savedOnly?[...homes,...savedRentals.values()]:areaRentals??homes
 }
 
-async function loadAreaRentals(){
+async function loadAreaRentals({afterPaint=false}={}){
  areaRequest?.abort()
  const request=rentalEndpoint?new AbortController():null
  areaRequest=request
  areaRentals=rentalEndpoint?[]:null
  areaStatus=rentalEndpoint?'Loading rentals in this area…':''
- refresh()
+ if(afterPaint)refreshAfterPaint()
+ else refresh()
  if(!request)return
 
  const url=new URL(rentalEndpoint)
@@ -86,7 +87,7 @@ async function loadAreaRentals(){
   areaStatus='Live listings are unavailable. Showing the local snapshot where it has coverage.'
  }
  areaRequest=null
- if(!savedOnly&&!searchMatch)refresh(false)
+ if(!savedOnly&&!searchMatch&&!refreshFrame)refresh(false)
 }
 
 async function findAreas(query){

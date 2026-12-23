@@ -77,7 +77,7 @@ function characterMenu(el){
   updateCharacter()
   closePop()
   if(mode!=='explore')$('[data-mode="explore"]').click()
-  else plot()
+  else schedulePlot()
   el.focus({preventScroll:true})
  })
 }
