@@ -37,37 +37,38 @@
 <dialog id="welcome" aria-labelledby="welcome-title">
   <form>
     <h1 id="welcome-title">Welcome to Somi Real-Estate</h1>
-    <label for="move-area">Where are you interested in moving?</label>
-    <input id="move-area" name="area" list="move-areas" placeholder="City, state or ZIP" maxlength="100" autocomplete="off" required autofocus>
-    <datalist id="move-areas"></datalist>
-    <div id="move-matches" hidden>
-      <label for="move-match">Which area did you mean?</label>
-      <select id="move-match" name="match"></select>
+    <div id="welcome-location">
+      <p class="welcome-excerpt">Explore rentals by neighborhood and compare the layouts that fit your move.</p>
+      <label for="move-area">Where are you interested in moving?</label>
+      <input id="move-area" name="area" list="move-areas" placeholder="City, state or ZIP" maxlength="100" autocomplete="off" required autofocus>
+      <datalist id="move-areas"></datalist>
     </div>
-    <p id="move-status" role="status" hidden></p>
 
-    <label for="move-type">What type of property are you looking for?</label>
-    <select id="move-type" name="type">
-      <option value="">Any property type</option>
-      <option value="House">House</option>
-      <option value="Apartment">Apartment</option>
-    </select>
+    <div id="welcome-property" hidden>
+      <label for="move-type">What type of property are you looking for?</label>
+      <select id="move-type" name="type">
+        <option value="">Any property type</option>
+        <option value="House">House</option>
+        <option value="Apartment">Apartment</option>
+      </select>
 
-    <details id="house-sizes" hidden>
-      <summary>House size</summary>
-      <fieldset>
-        <legend>Bedrooms and bathrooms</legend>
-      </fieldset>
-    </details>
+      <details id="house-sizes" hidden>
+        <summary>House size</summary>
+        <fieldset>
+          <legend>Bedrooms and bathrooms</legend>
+        </fieldset>
+      </details>
 
-    <div id="apartment-layouts" hidden>
-      <label for="apartment-layout">Apartment layout</label>
-      <select id="apartment-layout" name="apartmentLayout" disabled></select>
+      <div id="apartment-layouts" hidden>
+        <label for="apartment-layout">Apartment layout</label>
+        <select id="apartment-layout" name="apartmentLayout" disabled></select>
+      </div>
     </div>
 
     <div class="welcome-actions">
-      <button type="submit">Get started</button>
+      <button type="submit">Continue</button>
       <button type="button" id="skip-welcome">Skip for now</button>
+      <button type="button" id="welcome-back" hidden>Back</button>
     </div>
   </form>
 </dialog>

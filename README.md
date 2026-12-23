@@ -7,9 +7,9 @@ Open [index.html](index.html) in your browser. Keep the directory structure inta
 
 The December 23, 2026 South Florida snapshot and local South Miami street tiles work offline. Listing photos load from a connected rental feed as users view results. The map shows an illustration when a photo is unavailable. Saved homes and character choices are browser-specific.
 
-On your first visit, enter a city and state or ZIP code and choose a property type, or skip to the map. Area lookup beyond the bundled locations uses [Open-Meteo geocoding](https://open-meteo.com/en/docs/geocoding-api). House sizes and apartment layouts match the listed bedroom and bathroom counts. Your starting search preferences are saved in this browser.
+On your first visit, enter a city and state or ZIP code, then choose a property type and optional layout. The search starts when you leave setup. Area lookup beyond the bundled locations uses [Open-Meteo geocoding](https://open-meteo.com/en/docs/geocoding-api). Your starting search preferences are saved in this browser. Open `index.html#setup` to preview setup without changing those preferences.
 
-In Explore mode, drag the character with a mouse or touch to move the center of your rental search. Drop it to refresh results within your current radius and filters. You can also pan the map and choose **Search this area**.
+In Explore mode, drag the character with a mouse or touch. The small shadow marks the search center. Drop the character to refresh results within your current radius and filters. You can also pan the map and choose **Search this area**.
 
 ## Connect a rental feed
 

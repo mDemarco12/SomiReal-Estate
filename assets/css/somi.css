@@ -82,7 +82,8 @@ header{height:76px;background:var(--surface);padding:0 20px;gap:clamp(9px,1.2vw,
   margin:auto;
   animation:welcome-form-in .36s .23s ease-out both;
 }
-#welcome h1{margin:0 0 24px;font-size:clamp(1.45rem,5vw,1.8rem)}
+#welcome h1{margin:0 0 12px;font-size:clamp(1.45rem,5vw,1.8rem)}
+.welcome-excerpt{margin:0 0 24px;line-height:1.5}
 #welcome label{display:block;margin-bottom:7px;font-size:.875rem;font-weight:650}
 #welcome select,#welcome input[list],#house-sizes{
   width:100%;
@@ -95,7 +96,6 @@ header{height:76px;background:var(--surface);padding:0 20px;gap:clamp(9px,1.2vw,
 }
 #welcome select,#welcome input[list]{min-height:44px;padding:9px 12px}
 #welcome input[list]::placeholder{color:inherit;opacity:.78}
-#move-status{font-size:.875rem;margin:0 0 14px}
 #welcome option{background:var(--surface);color:var(--ink)}
 #welcome :focus-visible{outline:2px solid var(--welcome-ink)!important;outline-offset:3px}
 #house-sizes summary{padding:11px 12px;cursor:pointer}
@@ -113,8 +113,7 @@ header{height:76px;background:var(--surface);padding:0 20px;gap:clamp(9px,1.2vw,
 .welcome-actions{display:flex;align-items:center;flex-wrap:wrap;gap:16px;margin-top:6px}
 .welcome-actions button{min-height:44px;padding:0 16px;border-radius:7px}
 .welcome-actions button[type=submit]{background:var(--welcome-button);color:var(--welcome-button-ink)}
-.welcome-actions button:disabled{cursor:wait;opacity:.65}
-#skip-welcome{color:inherit;text-decoration:underline;padding:0 4px}
+#skip-welcome,#welcome-back{color:inherit;text-decoration:underline;padding:0 4px}
 .startup-reveal::after{
   content:"";
   position:fixed;
@@ -159,11 +158,30 @@ header{height:76px;background:var(--surface);padding:0 20px;gap:clamp(9px,1.2vw,
 #right #character svg{width:35px;height:38px}
 #character:hover,#character.open{border-color:var(--amber)}
 .scout.leaflet-marker-draggable svg,.scout.leaflet-marker-draggable .halo{cursor:grab;pointer-events:auto;touch-action:none}
+.scout .scout-art{position:absolute;inset:0;transform-origin:0 0}
+.scout.leaflet-marker-draggable .halo{transition:opacity .15s ease-out}
 .leaflet-dragging .scout.leaflet-marker-draggable svg,.leaflet-dragging .scout.leaflet-marker-draggable .halo{cursor:grabbing}
-.leaflet-dragging .scout svg{animation-play-state:paused}
+.scout.is-carried svg,.scout.is-landing svg{animation-play-state:paused}
 .scout:focus-visible svg{outline:2px solid var(--amber);border-radius:12px}
-.scout.compact svg{width:36px;left:-18px;top:0;bottom:auto}
-.scout.compact .halo{scale:.46;top:10px}
+.scout.compact svg{width:36px;left:-18px}
+.scout.compact .halo{scale:.46}
+.scout .drop-shadow{
+  position:absolute;
+  inset:0 auto auto 0;
+  width:14px;
+  height:8px;
+  transform:translate(-50%,-50%);
+  border:2px solid var(--amber);
+  border-radius:50%;
+  background:var(--action-ink);
+  box-shadow:0 0 0 1px var(--action-ink);
+  pointer-events:none;
+  opacity:0;
+  transition:opacity .15s ease-out;
+}
+.scout.is-carried .scout-art{transform:translateY(-30px) scale(1.06)}
+.scout.is-carried .halo{opacity:0}
+.scout.is-carried .drop-shadow{opacity:1}
 .companions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
 .companions button{position:relative;flex-direction:column;gap:3px;font-size:.8rem;padding:10px 2px;background:var(--panel-2);border:1px solid var(--line);border-radius:9px}
 .companions button:hover,.companions [aria-pressed=true]{border-color:var(--amber);background:var(--dim);color:var(--amber)}

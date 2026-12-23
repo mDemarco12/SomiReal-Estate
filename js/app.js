@@ -126,31 +126,65 @@ function buttons(){
  $('#mobile').innerHTML=main.classList.contains('show')?icon('Map')+'Map':icon('List')+'List ('+results.length+')'
 }
 let visible=new Map(), hovering=null
-let scoutMarker,scoutAppearance='',scoutDragging=false
+let scoutMarker,scoutMotion,scoutDragging=false
+function animateScout(carried){
+ const icon=scoutMarker.getElement()
+ const art=icon.querySelector('.scout-art')
+ const start=getComputedStyle(art).transform
+ const motionAllowed=!matchMedia('(prefers-reduced-motion: reduce)').matches
+ scoutMotion?.cancel()
+ scoutMotion=null
+ icon.classList.toggle('is-carried',carried)
+ icon.classList.toggle('is-landing',!carried&&motionAllowed)
+ if(!motionAllowed)return
+
+ const frames=carried?[
+  {transform:start,easing:'cubic-bezier(.2,.8,.3,1)'},
+  {transform:getComputedStyle(art).transform}
+ ]:[
+  {transform:start,easing:'ease-in'},
+  {transform:'translateY(4px) scale(1.08,.86)',offset:.58,easing:'ease-out'},
+  {transform:'none'}
+ ]
+ const motion=art.animate(frames,{duration:carried?200:320})
+ scoutMotion=motion
+ motion.onfinish=()=>{
+  if(scoutMotion!==motion)return
+  scoutMotion=null
+  icon.classList.remove('is-landing')
+ }
+}
+
 function placeScout(compact){
- const appearance=character+':'+compact
  if(!scoutMarker){
   scoutMarker=L.marker(center,{draggable:true,autoPanOnFocus:false,zIndexOffset:1100,
-   title:'Drag to search this area. Click to change character.'})
+   title:'Drag to search this area. Click to change character.',
+   icon:L.divIcon({
+    html:'<div class="halo"></div><div class="drop-shadow" aria-hidden="true"></div><div class="scout-art"></div>',
+    className:'scout',iconSize:[0,0]
+   })
+  })
   scoutMarker.on('click',()=>$('#character').click())
   scoutMarker.on('dragstart',()=>{
    scoutDragging=true
+   animateScout(true)
    closePop()
   })
   scoutMarker.on('dragend',()=>{
    scoutDragging=false
+   animateScout(false)
    searchAt(scoutMarker.getLatLng())
   })
  }
- if(scoutAppearance!==appearance){
-  scoutMarker.setIcon(L.divIcon({
-   html:'<div class="halo"></div>'+scoutArt('map'),
-   className:'scout'+(compact?' compact':''),iconSize:[0,0]
-  }))
-  scoutAppearance=appearance
- }
  scoutMarker.setLatLng(center)
  if(!map.hasLayer(scoutMarker))scoutMarker.addTo(map)
+ const icon=scoutMarker.getElement()
+ icon.classList.toggle('compact',compact)
+ const art=icon.querySelector('.scout-art')
+ if(art.dataset.character!==character){
+  art.innerHTML=scoutArt('map')
+  art.dataset.character=character
+ }
 }
 function plot(){
  if(!map._loaded)return
@@ -344,7 +378,7 @@ function choose(a){
  if(!a.id){applyArea(a);return}
  savedOnly=false;searchMatch=a.id;q.value=a.name;resetFilters();refresh();showDetail(results[0])
 }
-async function lookup(){
+async function lookup({onChoose=applyArea,autoChoose=false}={}){
  const keyword=q.value.trim()
  if(!keyword)return
  openPop('query',$('#searchbox'),'<p>Finding this area…</p>')
@@ -352,8 +386,10 @@ async function lookup(){
  const list=await findAreas(keyword)
  if(active!=='query'||q.value.trim()!==keyword)return
  if(!list.length)throw Error()
+ if(autoChoose&&list.length===1){onChoose(list[0]);return}
  openPop('query',$('#searchbox'),list.map(h=>'<button class="opt">'+icon('MapPin')+esc(h.name)+'</button>').join('')+'<p class="notes">Geocoding by Open-Meteo / GeoNames</p>',420)
- $$('#popup .opt').forEach((b,i)=>b.onclick=()=>applyArea(list[i]))
+ $$('#popup .opt').forEach((b,i)=>b.onclick=()=>onChoose(list[i]))
+ if(autoChoose)$('#popup .opt')?.focus({preventScroll:true})
  }catch{if(active==='query'&&q.value.trim()===keyword)openPop('query',$('#searchbox'),'<p>Couldn’t find that area. Try a city name, a ZIP or an apartment name.</p>')}
 }
 q.oninput=suggestions;q.onfocus=()=>{q.select();suggestions()};q.onclick=()=>{if(active!=='query')suggestions()}

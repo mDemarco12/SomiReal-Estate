@@ -16,27 +16,32 @@ function initializeWelcome(){
  const areaPicker=form.elements.area
  const typePicker=form.elements.type
  const apartmentPicker=form.elements.apartmentLayout
+ const locationStep=$('#welcome-location')
+ const propertyStep=$('#welcome-property')
  const houseSizes=$('#house-sizes')
- const matchField=$('#move-matches')
- const matchPicker=form.elements.match
- const status=$('#move-status')
  const submit=form.querySelector('[type="submit"]')
- let matches=[]
+ const skip=$('#skip-welcome')
+ const backButton=$('#welcome-back')
+ const preview=location.hash==='#setup'
  let savedSetup
  try{savedSetup=JSON.parse(localStorage.getItem(welcomeStorageKey))}catch{}
+
+ function applyPreferences(setup){
+  const layouts=Object.hasOwn(rentalLayouts,setup.type)?rentalLayouts[setup.type]:[]
+  filter.type=layouts.length?setup.type:''
+  filter.layout=layouts.includes(setup.layout)?setup.layout:''
+ }
 
  function applySetup(setup){
   let area=areas.find(a=>a.name===setup.area)
   if(!area&&typeof setup.area==='string'&&validCoordinates(setup)){
    area={name:setup.area,lat:setup.lat,lng:setup.lng}
   }
-  const layouts=Object.hasOwn(rentalLayouts,setup.type)?rentalLayouts[setup.type]:[]
-  filter.type=layouts.length?setup.type:''
-  filter.layout=layouts.includes(setup.layout)?setup.layout:''
+  applyPreferences(setup)
   applyArea(area||areas[0],true,Boolean(area))
  }
 
- if(savedSetup?.completed===true){
+ if(!preview&&savedSetup?.completed===true){
   applySetup(savedSetup)
   document.body.classList.add('startup-reveal')
   return
@@ -64,59 +69,63 @@ function initializeWelcome(){
   houseSizes.querySelector('summary').textContent=layout?'House size · '+layoutLabel(layout):'House size'
  })
 
- function finish(area){
-  const setup={completed:true}
-  if(area){
-   setup.area=area.name
-   setup.lat=area.lat
-   setup.lng=area.lng
-   setup.type=typePicker.value
-   if(setup.type==='House')setup.layout=form.elements.houseLayout.value
-   if(setup.type==='Apartment')setup.layout=apartmentPicker.value
-  }
+ function remember(setup){
+  if(preview)return
   try{localStorage.setItem(welcomeStorageKey,JSON.stringify(setup))}catch{}
+ }
+
+ function finish(query=''){
   dialog.close()
-  if(area)applySetup(setup)
   $('#brand').focus({preventScroll:true})
- }
+  remember({completed:true})
+  if(!query)return
 
- function showStatus(message){
-  status.hidden=!message
-  status.textContent=message
- }
- areaPicker.addEventListener('input',()=>{
-  matches=[]
-  matchField.hidden=true
-  showStatus('')
- })
- form.addEventListener('submit',async event=>{
-  event.preventDefault()
-  if(submit.disabled)return
-  const query=areaPicker.value.trim()
-  const local=areas.find(a=>normalized(a.name)===normalized(query)||
-   normalized(a.name.split(',')[0])===normalized(query))
-  if(local||matches.length){finish(local||matches[+matchPicker.value]);return}
-  if(!query){areaPicker.focus();return}
+  const setup={completed:true,type:typePicker.value}
+  if(setup.type==='House')setup.layout=form.elements.houseLayout.value
+  if(setup.type==='Apartment')setup.layout=apartmentPicker.value
+  applyPreferences(setup)
 
-  submit.disabled=true
-  showStatus('Finding this area…')
-  try{
-   const found=await findAreas(query)
-   if(!dialog.open||areaPicker.value.trim()!==query)return
-   if(found.length===1){finish(found[0]);return}
-   if(found.length===0){showStatus('Enter a city and state, or try a ZIP code.');return}
-   matches=found
-   matchPicker.replaceChildren(...matches.map((area,index)=>new Option(area.name,index)))
-   matchField.hidden=false
-   showStatus('')
-   matchPicker.focus()
-  }catch{
-   if(dialog.open&&areaPicker.value.trim()===query)showStatus('Area search is unavailable. Try again or skip to the map.')
-  }finally{
-   submit.disabled=false
+  function chooseArea(area){
+   applyArea(area)
+   remember({...setup,area:area.name,lat:area.lat,lng:area.lng})
   }
+  const local=areas.find(area=>normalized(area.name)===normalized(query)||
+   normalized(area.name.split(',')[0])===normalized(query))
+  if(local){chooseArea(local);return}
+
+  q.value=query
+  q.focus({preventScroll:true})
+  lookup({onChoose:chooseArea,autoChoose:true})
+ }
+
+ function showPropertyStep(show){
+  locationStep.hidden=show
+  propertyStep.hidden=!show
+  skip.hidden=show
+  backButton.hidden=!show
+  submit.textContent=show?'Search rentals':'Continue'
+  const field=show?typePicker:areaPicker
+  field.focus()
+ }
+
+ form.addEventListener('submit',event=>{
+  event.preventDefault()
+  const query=areaPicker.value.trim()
+  if(!query){
+   areaPicker.value=''
+   showPropertyStep(false)
+   areaPicker.reportValidity()
+   return
+  }
+  if(propertyStep.hidden)showPropertyStep(true)
+  else finish(query)
  })
- $('#skip-welcome').addEventListener('click',()=>finish())
- dialog.addEventListener('cancel',event=>{event.preventDefault();finish()})
+ backButton.addEventListener('click',()=>showPropertyStep(false))
+ skip.addEventListener('click',()=>finish())
+ dialog.addEventListener('cancel',event=>{
+  event.preventDefault()
+  if(propertyStep.hidden)finish()
+  else showPropertyStep(false)
+ })
  dialog.showModal()
 }
