@@ -70,7 +70,7 @@ function updateCharacter(){
 function characterMenu(el){
  const grid=Object.entries(characters).map(([id,c])=>
   `<button data-animal="${id}" aria-pressed="${id===character}">${c.svg}<span>${c.name}</span>${id===character?icon('Check',15):''}</button>`).join('')
- openPop('character',el,'<h3>Choose your character</h3><div class="companions">'+grid+'</div><p>Your character marks the search center in Explore mode.</p>',354)
+ openPop('character',el,'<h3>Choose your character</h3><div class="companions">'+grid+'</div><p>Drag your character in Explore mode to search for rentals near its new location.</p>',354)
  $$('#popup [data-animal]').forEach(b=>b.onclick=()=>{
   character=b.dataset.animal
   try{localStorage.setItem('somiScout',character)}catch{toast('Character saved for this session only')}

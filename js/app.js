@@ -126,6 +126,32 @@ function buttons(){
  $('#mobile').innerHTML=main.classList.contains('show')?icon('Map')+'Map':icon('List')+'List ('+results.length+')'
 }
 let visible=new Map(), hovering=null
+let scoutMarker,scoutAppearance='',scoutDragging=false
+function placeScout(compact){
+ const appearance=character+':'+compact
+ if(!scoutMarker){
+  scoutMarker=L.marker(center,{draggable:true,autoPanOnFocus:false,zIndexOffset:1100,
+   title:'Drag to search this area. Click to change character.'})
+  scoutMarker.on('click',()=>$('#character').click())
+  scoutMarker.on('dragstart',()=>{
+   scoutDragging=true
+   closePop()
+  })
+  scoutMarker.on('dragend',()=>{
+   scoutDragging=false
+   searchAt(scoutMarker.getLatLng())
+  })
+ }
+ if(scoutAppearance!==appearance){
+  scoutMarker.setIcon(L.divIcon({
+   html:'<div class="halo"></div>'+scoutArt('map'),
+   className:'scout'+(compact?' compact':''),iconSize:[0,0]
+  }))
+  scoutAppearance=appearance
+ }
+ scoutMarker.setLatLng(center)
+ if(!map.hasLayer(scoutMarker))scoutMarker.addTo(map)
+}
 function plot(){
  if(!map._loaded)return
  pins.clearLayers();visible.clear()
@@ -148,11 +174,14 @@ function plot(){
  let hero=xy(center)
  const nearby=results.some(h=>Math.abs(xy(h).x-hero.x)<90&&Math.abs(xy(h).y-hero.y)<100)
  const compact=nearby&&(z<13.4||results.length<5||results.every(h=>xy(h).distanceTo(hero)<145))
- if(!savedOnly&&!searchMatch&&(!selected||xy(results.find(x=>x.id===selected)||center).distanceTo(hero)>90)){
+ const showScout=!savedOnly&&!searchMatch&&(!selected||xy(results.find(x=>x.id===selected)||center).distanceTo(hero)>90)
+ if(showScout){
   if(!compact)reserve(hero.subtract([0,18]),game?92:25,game?103:25,true)
-  const art=game?'<div class="halo"></div>'+scoutArt('map'):'<div class="dot"></div>'
-  const scout=mark(center,'scout'+(compact?' compact':''),art,game?'Change map character':null,550)
-  if(game)scout.on('click',()=>$('#character').click())
+  if(!game)mark(center,'scout','<div class="dot"></div>',null,550)
+ }
+ if(!scoutDragging){
+  if(showScout&&game)placeScout(compact)
+  else scoutMarker?.remove()
  }
  const height=game?(mobile()?84:108):42
  const hidden=[];let ordered=results.slice().sort((a,b)=>Number(b.id===selected||b.id===hovering)-Number(a.id===selected||a.id===hovering)||Number(saved.has(b.id))-Number(saved.has(a.id)))
@@ -198,7 +227,7 @@ $('#cards').onmouseout=e=>{
 }
 map.on('moveend',()=>{plot();$('#redo').hidden=map.distance(center,viewpoint())<Math.min(650,radius*250)||savedOnly})
 map.on('click',()=>{closePop();if(detail)back()})
-$('#redo').onclick=()=>{let pos=viewpoint().wrap();applyArea({name:'Map area',lat:pos.lat,lng:pos.lng},false)}
+$('#redo').onclick=()=>searchAt(viewpoint())
 $('#center').onclick=()=>{back();if(savedOnly||searchMatch)fitSaved();else resetView()}
 $('#plus').onclick=()=>map.setZoomAround(map.latLngToContainerPoint(viewpoint()),map.getZoom()+1)
 $('#minus').onclick=()=>map.setZoomAround(map.latLngToContainerPoint(viewpoint()),map.getZoom()-1)
@@ -224,6 +253,11 @@ function applyArea(a,move=true,load=true){
  closePop();savedOnly=false;searchMatch=null;center=a;back();q.value=a.name;main.classList.remove('show','fold')
  if(move)resetView()
  if(load)loadAreaRentals();else refresh()
+}
+function searchAt(point){
+ const {lat,lng}=point.wrap()
+ applyArea({name:'Map area',lat,lng},false)
+ $('#redo').hidden=true
 }
 function closePop(){
  pop.hidden=true;pop.removeAttribute('data-view');active='';$$('.open').forEach(e=>e.classList.remove('open'))

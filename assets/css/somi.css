@@ -158,7 +158,10 @@ header{height:76px;background:var(--surface);padding:0 20px;gap:clamp(9px,1.2vw,
 /* Map companion and picker */
 #right #character svg{width:35px;height:38px}
 #character:hover,#character.open{border-color:var(--amber)}
-.scout.leaflet-interactive svg{cursor:pointer;pointer-events:visiblePainted}
+.scout.leaflet-marker-draggable svg,.scout.leaflet-marker-draggable .halo{cursor:grab;pointer-events:auto;touch-action:none}
+.leaflet-dragging .scout.leaflet-marker-draggable svg,.leaflet-dragging .scout.leaflet-marker-draggable .halo{cursor:grabbing}
+.leaflet-dragging .scout svg{animation-play-state:paused}
+.scout:focus-visible svg{outline:2px solid var(--amber);border-radius:12px}
 .scout.compact svg{width:36px;left:-18px;top:0;bottom:auto}
 .scout.compact .halo{scale:.46;top:10px}
 .companions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}

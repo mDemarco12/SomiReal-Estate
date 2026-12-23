@@ -9,6 +9,8 @@ The December 23, 2026 South Florida snapshot and local South Miami street tiles 
 
 On your first visit, enter a city and state or ZIP code and choose a property type, or skip to the map. Area lookup beyond the bundled locations uses [Open-Meteo geocoding](https://open-meteo.com/en/docs/geocoding-api). House sizes and apartment layouts match the listed bedroom and bathroom counts. Your starting search preferences are saved in this browser.
 
+In Explore mode, drag the character with a mouse or touch to move the center of your rental search. Drop it to refresh results within your current radius and filters. You can also pan the map and choose **Search this area**.
+
 ## Connect a rental feed
 
 Set the `rental-api` meta tag in [index.html](index.html) to your public HTTPS listings endpoint. Somi sends a GET request with `lat`, `lng`, and `radius` in miles when the user selects a search area or changes the radius. Keep provider credentials on your server. To support opening a downloaded copy directly, the endpoint must accept credential-free CORS requests from `file://` pages. The app falls back to the bundled South Florida snapshot when the endpoint is unset or unavailable.
