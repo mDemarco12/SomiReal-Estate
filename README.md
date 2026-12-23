@@ -2,6 +2,9 @@
 
 Open [index.html](index.html) in your browser. Keep the directory structure intact. No build step is required.
 
+<img width="2711" height="1097" alt="Screenshot 2026-12-23 at 10 30 44" src="https://github.com/user-attachments/assets/993d1f43-15a9-46a3-a301-325cd6ad38d9" />
+
+
 The December 23, 2026 South Florida snapshot and local South Miami street tiles work offline. Listing photos load from a connected rental feed as users view results. The map shows an illustration when a photo is unavailable. Saved homes and character choices are browser-specific.
 
 On your first visit, enter a city and state or ZIP code and choose a property type, or skip to the map. Area lookup beyond the bundled locations uses [Open-Meteo geocoding](https://open-meteo.com/en/docs/geocoding-api). House sizes and apartment layouts match the listed bedroom and bathroom counts. Your starting search preferences are saved in this browser.
